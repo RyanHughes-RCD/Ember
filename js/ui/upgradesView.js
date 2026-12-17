@@ -1,10 +1,10 @@
 // Permanent upgrades, split into Firekeeping and Ash Recovery.
 
 import { $, esc, fmtClock, pct } from './util.js';
-import { uiIconUrl, artUrl } from './icons.js';
+import { uiIconUrl, artUrl, iconUrl } from './icons.js';
 import { sfx } from './audio.js';
 import { upgradeLevel } from '../logic/stats.js';
-import { buyUpgrade, nextUpgradeCost, meetsRequirement, requirementText } from '../logic/economy.js';
+import { buyUpgrade, nextUpgradeCost, meetsRequirement, requirementText, canAfford } from '../logic/economy.js';
 
 const ICON_PALETTES = {
   firekeeping: ['#1a0c06', '#6a2e10', '#c0602a', '#f0a040', '#ffe6a0'],
@@ -24,6 +24,7 @@ function effectAt(u, lvl, data) {
     case 'rolls': return `Reward rolls +${pct(e.perLevel * lvl)}`;
     case 'rarityChance': return `${e.rarities.length > 1 ? 'Rare+' : 'Uncommon'} chance +${pct(e.perLevel * lvl)}`;
     case 'tagChance': return `Magical finds +${pct(e.perLevel * lvl)}`;
+    case 'tintedFinds': return `${e.rarities.length > 1 ? 'Rare+' : e.rarities[0]} finds +${pct(e.perLevel * lvl)} in a ${e.tint} fire`;
     case 'forageFinds': return lvl ? `${e.finds.map((f) => data.byId[f.id].name).join(' and ')} in the forage patch` : '';
     default: return '';
   }
@@ -66,8 +67,9 @@ export class UpgradesView {
     const cost = nextUpgradeCost(s, d, u.id);
     const pips = Array.from({ length: max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('');
     const locked = !meetsRequirement(s, d, u.requires);
-    const afford = !locked && cost && s.sparks >= cost.sparks && s.cores >= cost.cores;
-    const costTxt = cost ? `✦ ${cost.sparks}${cost.cores ? ` <span class="c-cores">+ ◆ ${cost.cores}</span>` : ''}` : '';
+    const afford = !locked && canAfford(s, cost);
+    const itemsTxt = cost ? Object.entries(cost.items || {}).map(([id, n]) => ` + <img class="px-icon cost-item" src="${iconUrl(d.byId[id])}" alt="${esc(d.byId[id].name)}">${n}`).join('') : '';
+    const costTxt = cost ? `✦ ${cost.sparks}${cost.cores ? ` <span class="c-cores">+ ◆ ${cost.cores}</span>` : ''}${itemsTxt}` : '';
     return `<div class="card up-card">
       <img class="px-icon${u.iconSprite || u.iconArt ? ' sprite-icon' : ''}" src="${this.iconSrc(u)}" alt="">
       <div>

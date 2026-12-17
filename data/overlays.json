@@ -68,5 +68,106 @@
     "shadow": false,
     "x": 0,
     "y": -9
+  },
+  {
+    "id": "bone_charm",
+    "name": "Bone Charm",
+    "layer": "ground-back",
+    "x": -33,
+    "y": -5,
+    "brightness": 1,
+    "light": 0.3,
+    "shadow": false,
+    "flip": false,
+    "requires": {
+      "upgrade": "bone_charm"
+    },
+    "art": {
+      "w": 14,
+      "h": 28,
+      "rows": [
+        ".q............",
+        ".pppppppp.....",
+        ".p.....r......",
+        ".p....oooo....",
+        ".p...odddddo..",
+        ".p..oddddddco.",
+        ".p..oeedeedco.",
+        ".p..oeedeedco.",
+        ".p..odddddcco.",
+        ".p...odbdbco..",
+        ".p...oddddo...",
+        ".p....obbo....",
+        ".p.....rr.....",
+        ".p....okko....",
+        ".p....okko....",
+        ".p.....oo.....",
+        ".p............",
+        ".p............",
+        ".p............",
+        ".p............",
+        ".p............",
+        "op............",
+        "op............",
+        "op............",
+        "op............",
+        "op............",
+        "op............",
+        "op............"
+      ],
+      "colors": {
+        "o": "#1a1410",
+        "d": "#a89b80",
+        "c": "#7e715a",
+        "b": "#5a5044",
+        "e": "#120c08",
+        "r": "#6a4422",
+        "k": "#8a2a1c",
+        "p": "#3a2414",
+        "q": "#5a3a20"
+      }
+    }
+  },
+  {
+    "id": "scorched_ground",
+    "name": "Scorched Ground",
+    "layer": "ground-back",
+    "x": -41,
+    "y": 9,
+    "brightness": 1,
+    "light": 0,
+    "shadow": false,
+    "flip": false,
+    "requires": {
+      "discovered": "ashen_crown"
+    },
+    "art": {
+      "w": 82,
+      "h": 15,
+      "rows": [
+        "....................c.cc.c..cc...ccccc.c.cccgcccccc.ccc..cc..c....................",
+        "..............c.c.ccc.gcccccccgccccccccccccccgcccccgcccccccc.cc...cc..............",
+        "......c.ccc.ccccccgcbccccbcbcbbbbbbbbbbgbbbbbbbbbbbbbbbbcccbcbccccc.cc...c........",
+        "...ccc.cccccccccccbcbbbgbbbbbbabbbbgbbbbabbbaabbbbbbbbbbbbebbcbbbccbcgcc.c.....c..",
+        ".cc.ccccccbbccbgcbbbbbbbaabaaababaaaaabgaaagaaaagaaaaabbbbgbbbbgbbbcbccccccccc....",
+        ".c.ccccbgbgccbbbbbbbbbbbbbaabaagaagagaaaaaaaaaaagaaaaeabaaabbbebgbbbbbbbbccgcccc..",
+        ".cccccccbbbbcbbbbbbaagbaaagaaaaaaaaaaaaaaaaaaaaaaaaaaaaaagabbbbgbbbbbgbcbccccccccc",
+        "..cccccbcbgcbbbbbaeagbagaaaaaaaaaaaaaaaagaaaaaaaaaaagaaaaaagaabbbbbbbbbbcbbgcccccc",
+        "cc.cgccgcbcgbbbbbgbaagbaaaaagaaaaaaaaaaaaaaaaaaaaaaaagaaagaaaaabbbbbbgbcbccccccccc",
+        ".cccccccbbcbbcbbbbbbbbbgaabaaaaaaaaaaaaaaaaaaagaaaagaaaaabbbbabgbbbbcbgbcgccccc.c.",
+        ".ccccccccgbgbccbgbbbbbgbabeaabbbbaaaaaaaaaaaaaaaeaabbbbbbbbbbbbbbbbcbcbcbccc..c...",
+        ".........cccccbgcccccbgbbbbgbbbbabbbabababbbbbbbbbbbbbbbbbbbbbbccgcccccccc..c.....",
+        ".........c...cccccbcbbbgccgbbcccbbebbbbbbbbbbbbbbbbbbbbbbbccbccccccccc.cc.c.......",
+        "..........c....ccccccccccccccbccccccbbccbcbbcgccccccbcccccccccc..c.c...c..........",
+        ".......................cc.cccccgcc.ccccccc.ccc.....cc...c.c..c...................."
+      ],
+      "colors": {
+        "a": "#040202e8",
+        "b": "#080504c8",
+        "c": "#120b0890",
+        "g": "#5a524ab0",
+        "e": "#ff6a2a90"
+      }
+    }
   }
 ]

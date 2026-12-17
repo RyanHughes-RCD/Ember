@@ -148,7 +148,14 @@ export function nextUpgradeCost(state, data, id) {
   const u = data.upgradeById[id];
   const lvl = upgradeLevel(state, id);
   if (lvl >= u.costs.length) return null; // maxed
-  return { sparks: 0, cores: 0, ...u.costs[lvl] };
+  return { sparks: 0, cores: 0, items: {}, ...u.costs[lvl] };
+}
+
+/** Whether the player has everything a cost asks for: Sparks, Ember Cores and any materials. */
+export function canAfford(state, cost) {
+  if (!cost) return false;
+  if (state.sparks < cost.sparks || state.cores < cost.cores) return false;
+  return Object.entries(cost.items || {}).every(([id, n]) => (state.inventory[id] || 0) >= n);
 }
 
 export function buyUpgrade(state, data, id) {
@@ -159,8 +166,15 @@ export function buyUpgrade(state, data, id) {
   if (!meetsRequirement(state, data, u.requires)) return { ok: false, error: `${requirementText(data, u.requires)} first.` };
   if (state.sparks < cost.sparks) return { ok: false, error: 'Not enough Sparks.' };
   if (state.cores < cost.cores) return { ok: false, error: 'Not enough Ember Cores.' };
+  for (const [item, n] of Object.entries(cost.items || {})) {
+    if ((state.inventory[item] || 0) < n) return { ok: false, error: `Not enough ${(data.byId[item] || {}).name || item}.` };
+  }
   state.sparks -= cost.sparks;
   state.cores -= cost.cores;
+  for (const [item, n] of Object.entries(cost.items || {})) {
+    state.inventory[item] -= n;
+    if (state.inventory[item] <= 0) delete state.inventory[item];
+  }
   state.upgrades[id] = upgradeLevel(state, id) + 1;
   return { ok: true, level: state.upgrades[id] };
 }

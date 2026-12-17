@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { buildData } from '../js/data.js';
 import { createNewSave, migrate, SaveStore, emptyFire } from '../js/logic/state.js';
 import { settle, stoke, collectAsh, remainingAt, canStokeNow, durationAt, tintAt, fireGrowth } from '../js/logic/fire.js';
-import { generateRewards } from '../js/logic/rewards.js';
+import { generateRewards, chanceFor } from '../js/logic/rewards.js';
 import {
   buyMaterial, buyUpgrade, sellAllTreasures, sellValue, enduranceBonus, accrueGathering, pickUp, nextGatherIn, forageFinds, canForage, forage, isUnlocked, visibleOverlays, meetsRequirement,
 } from '../js/logic/economy.js';
@@ -510,6 +510,53 @@ test('the Wooden Effigy gets up to 3x likelier as 6-hour fires are completed', (
   stoke(f, data, { pine_log: 1 }, T0 + 30_000);
   settle(f, data, T0 + 10 * HOUR, seeded(1));
   assert.deepEqual(f.records.fireDurations, [30 + 2700 + 5400]);
+});
+
+test('the Bone Charm: unlocked by a Skull Fragment, paid partly in them, and luckier red fires', () => {
+  const s = createNewSave(data, T0);
+  s.sparks = 5000;
+  assert.equal(buyUpgrade(s, data, 'bone_charm').ok, false, 'locked until a Skull Fragment is found');
+  s.discoveries.skull_fragment = { count: 1 }; s.inventory.skull_fragment = 1;
+  const short = buyUpgrade(s, data, 'bone_charm');
+  assert.equal(short.ok, false); assert.match(short.error, /Skull Fragment/);
+  assert.equal(s.sparks, 5000, 'nothing spent when short');
+  s.inventory.skull_fragment = 3;
+  assert.equal(buyUpgrade(s, data, 'bone_charm').ok, true);
+  assert.equal(s.sparks, 4700); assert.equal(s.inventory.skull_fragment, 1, 'two fragments used');
+  assert.equal(buyUpgrade(s, data, 'bone_charm').ok, false, 'level 2 needs four more');
+  assert.deepEqual(visibleOverlays(s, data).map((o) => o.id), ['bone_charm'], 'the charm hangs by the fire');
+  // rare finds are likelier in a red fire, not in an ordinary one
+  const entry = data.materialById.pine_log.loot.find((e) => e.item === 'amber'); // amber is rare
+  const mat = effectiveMaterial(s, data, 'pine_log'); const avg = { heat: 8, quality: 2, essence: 1 };
+  const plain = { ...emptyFire(), status: 'burning', lastUpdated: T0, tint: null };
+  const red = { ...plain, tint: { color: 'red', until: null } };
+  const a = chanceFor(entry, mat, avg, s, data, plain); const b = chanceFor(entry, mat, avg, s, data, red);
+  assert.ok(Math.abs(b / a - 1.35) < 1e-9, `35% likelier in a red fire (${(b / a).toFixed(3)}x)`);
+  const common = data.materialById.pine_log.loot.find((e) => e.item === 'charcoal');
+  assert.equal(chanceFor(common, mat, avg, s, data, red), chanceFor(common, mat, avg, s, data, plain), 'commons unchanged');
+});
+
+test('the first too-hot fire leaves an Ashen Crown, once, and scorches the ground', () => {
+  const burnTooHot = (s, start) => {
+    s.inventory.tribute = (s.inventory.tribute || 0) + 5;
+    stoke(s, data, { tribute: 1 }, start);
+    stoke(s, data, { tribute: 4 }, start + 35 * MIN);
+    return settle(s, data, start + 20 * HOUR, seeded(9)).find((e) => e.type === 'extinguished');
+  };
+  const s = createNewSave(data, T0);
+  s.upgrades.capacity = 6; s.upgrades.ember_preservation = 3;
+  const first = burnTooHot(s, T0 + 30_000);
+  assert.equal(first.message, 'Something was left behind in the ashes');
+  assert.deepEqual(s.pendingAsh.rewards.filter((r) => r.id === 'ashen_crown'), [{ id: 'ashen_crown', qty: 1 }]);
+  assert.ok(s.pendingAsh.newDiscoveries.includes('ashen_crown'));
+  collectAsh(s, data, T0 + 21 * HOUR);
+  assert.equal(s.inventory.ashen_crown, 1);
+  assert.equal(sellValue(data, 'ashen_crown'), 0, 'a keepsake, never sold');
+  assert.ok(visibleOverlays(s, data).some((o) => o.id === 'scorched_ground'), 'the ground stays scorched');
+  assert.ok(data.journal.some((d) => d.id === 'ashen_crown'), 'it has a journal entry');
+  const second = burnTooHot(s, T0 + 22 * HOUR);
+  assert.equal(second.message, null, 'no message the second time');
+  assert.ok(!s.pendingAsh.rewards.some((r) => r.id === 'ashen_crown'), 'only ever one crown');
 });
 
 test('old basket saves become spawns', () => {

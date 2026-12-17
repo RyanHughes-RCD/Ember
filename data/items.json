@@ -94,5 +94,8 @@
     "icon": { "shape": "relic", "palette": ["#1a0a02", "#8a5a10", "#e0b030", "#fff080", "#40e0ff"] } },
   { "id": "ancient_seed", "name": "Ancient Seed", "rarity": "legendary", "kind": "treasure", "value": 800, "tags": ["magic"],
     "description": "The seed of the first tree. It is waiting for something.",
-    "icon": { "shape": "seed", "palette": ["#0a1a0a", "#2a5a2a", "#5aa040", "#a8f070", "#fff8a0"] } }
+    "icon": { "shape": "seed", "palette": ["#0a1a0a", "#2a5a2a", "#5aa040", "#a8f070", "#fff8a0"] } },
+  { "id": "ashen_crown", "name": "Ashen Crown", "rarity": "legendary", "kind": "keepsake", "value": 0, "tags": [],
+    "description": "Bone and ash, fused into a crown. It is still warm, and it should not be.",
+    "icon": { "art": {"w": 16, "h": 16, "rows": ["................", "................", "................", "...o...oo...o...", "..oco.occo.oco..", "..oco.occo.oco..", ".ocddooddcoodco.", ".ocdddddddddcco.", ".oaaaaaaaaaaaao.", ".oaekaaekaaekao.", ".oaaaaaaaaaaaao.", "..oooooooooooo..", "................", "................", "................", "................"], "colors": {"o": "#120c0a", "c": "#9a8e7a", "d": "#ddd2bc", "a": "#5a5450", "e": "#ff7a2a", "k": "#ffc060"}} } }
 ]

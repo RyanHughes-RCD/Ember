@@ -182,6 +182,7 @@ const EFFECTS = {
   rarityChance: 'Better chance for chosen rarities',
   tagChance: 'Better chance for heat or magic finds',
   forageFinds: 'Extra finds on the forage patch',
+  tintedFinds: 'Better chance for chosen rarities while the fire burns a colour',
 };
 
 /* ---------------------------------------------------------------- working copy */
@@ -500,6 +501,9 @@ function materialForm(o) {
     <div class="grid2">${field('Makes the fire bigger by', 'fireGrowth', 'opt-pct', 'min="0" step="1"', '% each — empty for no change')}
       ${field('Too hot to approach after', 'tooHotAt', 'opt-int', 'min="1"', 'in one fire — empty for never')}</div>
     ${field('Message when stoking is refused', 'tooHotMessage', 'opt-text')}
+    ${o.tooHotAt ? `<div class="grid2"><label class="f">When that fire burns out, it leaves<select data-after-hot><option value="">Nothing extra</option>${[...work.items, ...work.materials].map((d) => `<option value="${d.id}" ${o.afterTooHot && o.afterTooHot.item === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
+      ${o.afterTooHot ? field('How many', 'afterTooHot.qty', 'opt-int', 'min="1"') : ''}</div>
+      ${o.afterTooHot ? `<label class="check"><input type="checkbox" data-after-hot-once ${o.afterTooHot.once ? 'checked' : ''}> Only the first time ever</label>${field('Message when it does', 'afterTooHot.message', 'opt-text')}` : ''}` : ''}
     <div class="grid3">${field('Guaranteed find after', 'guarantee.count', 'opt-int', 'min="1"', 'in one fire')}
       <label class="f">Guaranteed find<select data-guarantee-item><option value="">None</option>${[...work.items, ...work.materials].map((d) => `<option value="${d.id}" ${o.guarantee && o.guarantee.item === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
       ${field('At least', 'guarantee.qty', 'opt-int', 'min="1"')}</div>
@@ -516,7 +520,7 @@ function itemForm(o) {
   ${headHtml(iconSrc(o), o, statusPill('items', o))}
   <div class="card"><h3>Basics</h3>
     <div class="grid2">${field('Name', 'name')}${idField('items')}${selectField('Rarity', 'rarity', RARITIES.map((r) => [r, r]))}
-      ${selectField('Kind', 'kind', [['treasure', 'Treasure (sold for Sparks)'], ['core', 'Ember Core (adds to Cores)']])}
+      ${selectField('Kind', 'kind', [['treasure', 'Treasure (sold for Sparks)'], ['core', 'Ember Core (adds to Cores)'], ['keepsake', 'Keepsake (kept, never sold)']])}
       ${field('Sell value', 'value', 'int', 'min="0"', 'Sparks')}</div>
     <div class="inline"><label class="check"><input type="checkbox" data-tag="heat" ${(o.tags || []).includes('heat') ? 'checked' : ''}> Boosted by heat</label>
       <label class="check"><input type="checkbox" data-tag="magic" ${(o.tags || []).includes('magic') ? 'checked' : ''}> Boosted by essence (magical)</label></div>
@@ -549,6 +553,8 @@ function effectFields(o) {
   if (t === 'preservation') return `<div class="grid2">${field('Stoke earlier by', 'effect.thresholdPerLevel', 'min', 'step="1"', 'minutes per level')}${pct('More essence', 'essencePerLevel')}</div>`;
   if (t === 'tagChance') return `<div class="grid2">${selectField('Finds', 'effect.tag', [['magic', 'Magical (essence)'], ['heat', 'Fiery (heat)']])}${pct('Better chance', 'perLevel')}</div>`;
   if (t === 'rarityChance') return `<div class="inline">${RARITIES.map((r) => `<label class="check"><input type="checkbox" data-rarity="${r}" ${(e.rarities || []).includes(r) ? 'checked' : ''}> ${r}</label>`).join('')}</div><div class="grid2">${pct('Better chance', 'perLevel')}</div>`;
+  if (t === 'tintedFinds') return `<div class="grid2">${selectField('While the fire burns', 'effect.tint', [['red', 'Red']])}${pct('Better chance', 'perLevel')}</div>
+    <div class="inline">${RARITIES.map((r) => `<label class="check"><input type="checkbox" data-rarity="${r}" ${(e.rarities || []).includes(r) ? 'checked' : ''}> ${r}</label>`).join('')}</div>`;
   if (t === 'forageFinds') {
     const finds = e.finds || [];
     return `<p class="help">Once bought, each twig or leaf that falls on the forage patch has this chance to be one of these instead.</p>
@@ -576,9 +582,10 @@ function upgradeForm(o) {
   <div class="card"><h3>When it can be bought</h3>${requiresFields(o, 'Can be bought', 'From the start')}
     <p class="help">Until then the game shows it locked, with what's needed to unlock it.</p></div>
   <div class="card"><h3>Cost per level</h3>
-    <div class="tablewrap"><table class="rows"><thead><tr><th>Level</th><th>Sparks</th><th>Ember Cores</th><th></th></tr></thead><tbody>
+    <div class="tablewrap"><table class="rows"><thead><tr><th>Level</th><th>Sparks</th><th>Ember Cores</th><th>Materials</th><th></th></tr></thead><tbody>
     ${o.costs.map((c, i) => `<tr><td class="mono">${i + 1}</td><td><input type="number" min="0" data-k="costs.${i}.sparks" data-t="int" value="${c.sparks || 0}"></td>
       <td><input type="number" min="0" data-k="costs.${i}.cores" data-t="int" value="${c.cores || 0}"></td>
+      <td>${costItemsCell(c, i)}</td>
       <td class="x"><button class="btn small danger" data-act="cost-del" data-i="${i}" ${o.costs.length < 2 ? 'disabled' : ''} aria-label="Remove level">✕</button></td></tr>`).join('')}
     </tbody></table></div><div><button class="btn small" data-act="cost-add">+ Add a level</button></div>
     <p class="help">One level makes it a one-time purchase (Buy / Owned).</p>
@@ -590,6 +597,13 @@ function upgradeForm(o) {
     ${mode === 'art' ? '<div data-pixel="iconArt" data-max="48"></div>' : ''}
   </div>
   ${deleteBlock('upgrade')}`;
+}
+function costItemsCell(c, i) {
+  const entries = Object.entries(c.items || {});
+  if (entries.length > 1) return `<span class="help">${esc(entries.map(([id, n]) => `${n} ${(itemById(id) || {}).name || id}`).join(', '))}</span>`;
+  const [id, n] = entries[0] || ['', 1];
+  return `<div class="inline" style="flex-wrap:nowrap"><select data-cost-item="${i}" style="min-width:130px"><option value="">None</option>${work.materials.map((m) => `<option value="${m.id}" ${m.id === id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+    ${id ? `<input type="number" min="1" style="width:64px" data-cost-n="${i}" value="${n}">` : ''}</div>`;
 }
 function groupsForm() {
   return `<div class="card"><h3>Upgrade sections</h3><p class="help">Each section is a heading on the game's Upgrades page. Its palette colours the generated upgrade icons inside it.</p>
@@ -1081,7 +1095,8 @@ function validate() {
     if (u && u.discovered && !ids.has(u.discovered)) out.push(['error', `${m.name}: unlocks after finding "${u.discovered}", which doesn't exist.`]);
     if (m.flameTint && m.flameTint !== 'red') out.push(['warn', `${m.name}: only red flames are drawn by the game.`]);
   }
-  for (const it of work.items) if (!work.materials.some((m) => m.loot.some((l) => l.item === it.id))) out.push(['warn', `${it.name} isn't in any material's ash rewards, so it can never be found.`]);
+  for (const it of work.items) if (!work.materials.some((m) => m.loot.some((l) => l.item === it.id) || (m.afterTooHot && m.afterTooHot.item === it.id) || (m.guarantee && m.guarantee.item === it.id))) out.push(['warn', `${it.name} isn't in any material's ash rewards, so it can never be found.`]);
+  for (const m of work.materials) if (m.afterTooHot && !ids.has(m.afterTooHot.item)) out.push(['error', `${m.name}: what its too-hot fire leaves behind ("${m.afterTooHot.item}") doesn't exist.`]);
   const gids = new Set();
   for (const g of work.groups) { if (gids.has(g.id)) out.push(['error', `Two upgrade sections share the ID "${g.id}".`]); gids.add(g.id); }
   const uids = new Set();
@@ -1095,6 +1110,7 @@ function validate() {
     if (u.effect && u.effect.type === 'forageFinds') for (const f of u.effect.finds || []) if (!work.materials.some((m) => m.id === f.id)) out.push(['error', `${u.name}: a forage find points to "${f.id}", which isn't a material.`]);
     if (u.effect && u.effect.type === 'rarityChance' && !(u.effect.rarities || []).length) out.push(['warn', `${u.name}: pick at least one rarity.`]);
     if (u.iconArt) checkArt(u.iconArt, `${u.name} icon`, out);
+    for (const c of u.costs) for (const id of Object.keys(c.items || {})) if (!work.materials.some((m) => m.id === id)) out.push(['error', `${u.name}: a cost uses "${id}", which isn't a material.`]);
     if (u.iconSprite && !GAME.sprites[u.iconSprite]) out.push(['error', `${u.name}: the icon sprite "${u.iconSprite}" doesn't exist.`]);
     const ur = u.requires;
     if (ur && ur.upgrade === u.id) out.push(['error', `${u.name} can't require itself.`]);
@@ -1315,6 +1331,18 @@ document.addEventListener('change', (e) => {
     if (t.dataset.recipeId !== undefined) rows[i][0] = t.value; else rows[i][1] = Math.max(1, parseInt(t.value, 10) || 1);
     setRecipeRows(o, rows); afterChange(); return;
   }
+  if (t.matches('[data-cost-item]') || t.matches('[data-cost-n]')) {
+    const c = o.costs[Number(t.dataset.costItem ?? t.dataset.costN)];
+    const [id, n] = Object.entries(c.items || {})[0] || ['', 1];
+    if (t.dataset.costItem !== undefined) { if (t.value) c.items = { [t.value]: n || 1 }; else delete c.items; }
+    else if (id) c.items = { [id]: Math.max(1, parseInt(t.value, 10) || 1) };
+    afterChange(); return;
+  }
+  if (t.matches('[data-after-hot]')) {
+    if (!t.value) delete o.afterTooHot; else o.afterTooHot = { once: true, message: '', ...(o.afterTooHot || {}), item: t.value, qty: (o.afterTooHot && o.afterTooHot.qty) || 1 };
+    afterChange(); return;
+  }
+  if (t.matches('[data-after-hot-once]')) { if (o.afterTooHot) o.afterTooHot.once = t.checked; afterChange(); return; }
   if (t.matches('[data-guarantee-item]')) {
     if (!t.value) delete o.guarantee; else o.guarantee = { count: (o.guarantee && o.guarantee.count) || 5, item: t.value, qty: (o.guarantee && o.guarantee.qty) || 1 };
     afterChange(); return;
@@ -1341,7 +1369,7 @@ document.addEventListener('change', (e) => {
   if (t.matches('[data-tag]')) { const tags = new Set(o.tags || []); if (t.checked) tags.add(t.dataset.tag); else tags.delete(t.dataset.tag); o.tags = [...tags]; afterChange({ soft: true }); return; }
   if (t.matches('[data-rarity]')) { const r = new Set(o.effect.rarities || []); if (t.checked) r.add(t.dataset.rarity); else r.delete(t.dataset.rarity); o.effect.rarities = RARITIES.filter((x) => r.has(x)); afterChange({ soft: true }); return; }
   if (t.matches('[data-effect-type]')) {
-    const ty = t.value; const defaults = { capacity: {}, burnCategory: { category: 'wood', perLevel: 0.1 }, burnAll: { perLevel: 0.05 }, heat: { perLevel: 0.1 }, quality: { perLevel: 0.1 }, preservation: { thresholdPerLevel: 600, essencePerLevel: 0.08 }, rolls: { perLevel: 0.1 }, rarityChance: { rarities: ['rare'], perLevel: 0.1 }, tagChance: { tag: 'magic', perLevel: 0.15 }, forageFinds: { finds: [] } };
+    const ty = t.value; const defaults = { capacity: {}, burnCategory: { category: 'wood', perLevel: 0.1 }, burnAll: { perLevel: 0.05 }, heat: { perLevel: 0.1 }, quality: { perLevel: 0.1 }, preservation: { thresholdPerLevel: 600, essencePerLevel: 0.08 }, rolls: { perLevel: 0.1 }, rarityChance: { rarities: ['rare'], perLevel: 0.1 }, tagChance: { tag: 'magic', perLevel: 0.15 }, forageFinds: { finds: [] }, tintedFinds: { tint: 'red', rarities: ['rare', 'epic', 'legendary'], perLevel: 0.25 } };
     o.effect = { type: ty, ...defaults[ty] }; afterChange(); return;
   }
   if (t.matches('input[type=checkbox][data-k]')) { afterChange(); }

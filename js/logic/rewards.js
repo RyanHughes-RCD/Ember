@@ -9,9 +9,9 @@
 //     Essence  → boosts entries tagged "magic"  (spores, dust, fragments, relics…)
 //   upgrades  → Careful Recovery (uncommon), Lucky Charm (rare+), Ancient Knowledge (magic)
 
-import { effectiveMaterial, rollBonus, rarityBonus, tagBonus } from './stats.js';
+import { effectiveMaterial, rollBonus, rarityBonus, tagBonus, tintRarityBonus } from './stats.js';
 
-export function chanceFor(entry, mat, fireAvg, state, data) {
+export function chanceFor(entry, mat, fireAvg, state, data, fire = null) {
   const cfg = data.config.rewards;
   const item = data.byId[entry.item];
   const tier = data.rarityIndex[item.rarity];
@@ -26,6 +26,7 @@ export function chanceFor(entry, mat, fireAvg, state, data) {
   if (tags.includes('heat')) mult *= 1 + h * cfg.heatBonusPerPoint;
   if (tags.includes('magic')) mult *= (1 + e * cfg.essenceBonusPerPoint) * (1 + tagBonus(state, data, 'magic'));
   mult *= 1 + rarityBonus(state, data, item.rarity);
+  mult *= 1 + tintRarityBonus(state, data, item.rarity, fire);
 
   const p = entry.chance * mult;
   return Math.min(p, Math.max(cfg.maxChance, entry.chance));
@@ -53,7 +54,7 @@ export function generateRewards(state, data, fire, rng = Math.random) {
     const def = data.materialById[id];
     if (!def) continue; // material removed from data in a later version — skip safely
     const mat = effectiveMaterial(state, data, id);
-    const chances = def.loot.map((entry) => chanceFor(entry, mat, avg, state, data));
+    const chances = def.loot.map((entry) => chanceFor(entry, mat, avg, state, data, fire));
     for (let n = 0; n < count; n++) {
       const exact = mat.ashYield * (1 + sieve);
       let rolls = Math.floor(exact);

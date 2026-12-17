@@ -20,6 +20,7 @@ export function buildData(raw) {
   // Every item that can drop from at least one material, in a stable journal order.
   const lootIds = new Set();
   for (const m of materials) for (const e of m.loot) lootIds.add(e.item);
+  for (const m of materials) if (m.afterTooHot) lootIds.add(m.afterTooHot.item); // e.g. the Ashen Crown
   const journal = [...Object.values(byId)]
     .filter((d) => lootIds.has(d.id))
     .sort((a, b) => rarityIndex[a.rarity] - rarityIndex[b.rarity] || a.name.localeCompare(b.name));
@@ -34,12 +35,14 @@ export function buildData(raw) {
   for (const u of upgrades) {
     if (groups.size && !groups.has(u.group)) throw new Error(`Upgrade ${u.id} is in unknown group "${u.group}"`);
     if (u.iconArt) checkArt(u.iconArt, `Upgrade ${u.id} icon`);
+    for (const c of u.costs) for (const id of Object.keys(c.items || {})) if (!materialById[id]) throw new Error(`Upgrade ${u.id} costs unknown material "${id}"`);
     const r = u.requires;
     if (r && r.upgrade && !upgradeById[r.upgrade]) throw new Error(`Upgrade ${u.id} requires unknown upgrade "${r.upgrade}"`);
     if (r && r.milestone && !milestones.some((m) => m.id === r.milestone)) throw new Error(`Upgrade ${u.id} requires unknown milestone "${r.milestone}"`);
     if (r && r.discovered && !byId[r.discovered]) throw new Error(`Upgrade ${u.id} requires unknown item "${r.discovered}"`);
   }
   for (const d of Object.values(byId)) if (d.icon && d.icon.art) checkArt(d.icon.art, `${d.id} icon`);
+  for (const m of materials) if (m.afterTooHot && !byId[m.afterTooHot.item]) throw new Error(`Material ${m.id} leaves unknown item "${m.afterTooHot.item}"`);
   const layers = new Set(config.overlayLayers || ['sky', 'ground-back', 'ground-front', 'overlay']);
   for (const o of overlays) {
     if (!o.sprite && !o.art) throw new Error(`Overlay ${o.id} needs a sprite or art`);

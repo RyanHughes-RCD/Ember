@@ -200,6 +200,7 @@
     "tooHotAt": 5,
     "tooHotMessage": "It burns too hot to approach",
     "guarantee": { "count": 5, "item": "skull_fragment", "qty": 1 },
+    "afterTooHot": { "item": "ashen_crown", "qty": 1, "once": true, "message": "Something was left behind in the ashes" },
     "loot": [
       { "item": "fine_ash", "chance": 0.5, "min": 1, "max": 2 },
       { "item": "pressed_petal", "chance": 0.4, "min": 1, "max": 2 },

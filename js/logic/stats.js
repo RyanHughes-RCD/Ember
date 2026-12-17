@@ -29,6 +29,13 @@ export function rollBonus(state, data) {
   return effectSum(state, data, 'rolls', (e, l) => e.perLevel * l);
 }
 
+/** Extra chance for some rarities while the fire burns a given colour (e.g. the Bone Charm in a red fire). */
+export function tintRarityBonus(state, data, rarity, fire) {
+  const t = fire && fire.tint;
+  if (!t || !(t.until == null || t.until >= fire.lastUpdated)) return 0;
+  return effectSum(state, data, 'tintedFinds', (e, l) => (e.tint === t.color && e.rarities.includes(rarity) ? e.perLevel * l : 0));
+}
+
 export function rarityBonus(state, data, rarity) {
   return effectSum(state, data, 'rarityChance', (e, l) => (e.rarities.includes(rarity) ? e.perLevel * l : 0));
 }

@@ -370,5 +370,69 @@
     "requires": {
       "milestone": "e12"
     }
+  },
+  {
+    "id": "bone_charm",
+    "group": "campsite",
+    "name": "Bone Charm",
+    "description": "Bone hung by the fire. While the flames burn red, rarer things surface in the ashes.",
+    "iconArt": {
+      "w": 16,
+      "h": 16,
+      "rows": [
+        ".......rr.......",
+        "........r.......",
+        ".......r........",
+        "......oooo......",
+        ".....odddddo....",
+        "....oddddddco...",
+        "....oeedeedco...",
+        "....oeedeedco...",
+        "....odddddcco...",
+        ".....odbdbco....",
+        ".....oddddo.....",
+        "......obbo......",
+        ".......rr.......",
+        "......okko......",
+        "......okko......",
+        ".......oo......."
+      ],
+      "colors": {
+        "o": "#1a1410",
+        "d": "#e4d8bc",
+        "c": "#b8a988",
+        "b": "#8a7e6a",
+        "e": "#120c08",
+        "r": "#6a4422",
+        "k": "#8a2a1c"
+      }
+    },
+    "effect": {
+      "type": "tintedFinds",
+      "tint": "red",
+      "rarities": [
+        "rare",
+        "epic",
+        "legendary"
+      ],
+      "perLevel": 0.35
+    },
+    "costs": [
+      {
+        "sparks": 300,
+        "items": {
+          "skull_fragment": 2
+        }
+      },
+      {
+        "sparks": 900,
+        "items": {
+          "skull_fragment": 4
+        }
+      }
+    ],
+    "requires": {
+      "discovered": "skull_fragment"
+    }
   }
 ]

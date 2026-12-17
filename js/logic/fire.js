@@ -24,14 +24,20 @@ export function fireGrowth(fire, data) {
   return g;
 }
 
-/** If enough of a material has gone into this fire to make it unapproachable, the message to show. */
-export function tooHotMessage(fire, data) {
+/** The material that made this fire too hot to approach, if any. */
+export function tooHotMaterial(fire, data) {
   if (fire.status !== 'burning') return null;
   for (const [id, n] of Object.entries(fire.materialsBurned)) {
     const m = data.materialById[id];
-    if (m && m.tooHotAt && n >= m.tooHotAt) return m.tooHotMessage || 'It burns too hot to approach';
+    if (m && m.tooHotAt && n >= m.tooHotAt) return m;
   }
   return null;
+}
+
+/** If enough of a material has gone into this fire to make it unapproachable, the message to show. */
+export function tooHotMessage(fire, data) {
+  const m = tooHotMaterial(fire, data);
+  return m ? m.tooHotMessage || 'It burns too hot to approach' : null;
 }
 
 /** The flame colour right now ('red', …), or null for an ordinary fire. */
@@ -90,6 +96,17 @@ export function settle(state, data, now, rng = Math.random) {
 export function extinguish(state, data, at, rng = Math.random, message = null) {
   const fire = state.fire;
   const rewards = generateRewards(state, data, fire, rng);
+  // a fire that burned too hot to approach can leave something behind (the Ashen Crown, once)
+  const hot = tooHotMaterial(fire, data);
+  const gift = hot && hot.afterTooHot;
+  state.records.once = state.records.once || {};
+  const giftKey = gift && `afterTooHot:${hot.id}`;
+  if (gift && data.byId[gift.item] && !(gift.once && state.records.once[giftKey])) {
+    const have = rewards.find((r) => r.id === gift.item);
+    if (have) have.qty += gift.qty || 1; else rewards.unshift({ id: gift.item, qty: gift.qty || 1 });
+    if (gift.once) state.records.once[giftKey] = at;
+    if (!message && gift.message) message = gift.message;
+  }
   const newDiscoveries = rewards.filter((r) => !state.discoveries[r.id]).map((r) => r.id);
   state.pendingAsh = {
     fireId: fire.id,

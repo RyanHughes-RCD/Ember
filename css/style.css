@@ -336,6 +336,7 @@ img.px-icon, canvas, .pixel { image-rendering: pixelated; image-rendering: crisp
 .effect .arrow { color: var(--dim); }
 .effect .next { color: var(--good); }
 .cost-btn { width: 100%; }
+.cost-btn .cost-item { width: 18px; height: 18px; vertical-align: -4px; margin: 0 1px 0 4px; }
 .cost-btn .c-cores { color: #7a1a00; }
 .maxed { text-align: center; color: var(--amber); font-weight: 700; letter-spacing: 1px; padding: 8px; }
 
